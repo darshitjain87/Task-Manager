@@ -1,5 +1,6 @@
 # Secrets and local config
 .env
+config/config.php
 
 # Logs
 *.log
