@@ -18,14 +18,23 @@ This creates the `task_manager` database and the `tasks` table.
     php -S localhost:8000 -t public
 
 ## API
-| Method | Endpoint     | Description                                    |
-|--------|--------------|------------------------------------------------|
-| GET    | /tasks       | List all tasks                                 |
-| POST   | /tasks       | Create a task (`title` required)               |
-| PUT    | /tasks/{id}  | Update `title`, `description`, and/or `status` |
-| DELETE | /tasks/{id}  | Delete a task                                  |
+| Method | Endpoint     | Description                          |
+|--------|--------------|--------------------------------------|
+| GET    | /tasks       | List all tasks                       |
+| POST   | /tasks       | Create a task (`title` required)     |
+| PUT    | /tasks/{id}  | Update any task field                |
+| DELETE | /tasks/{id}  | Delete a task                        |
 
-Valid statuses: `pending`, `in_progress`, `done`.
+Task fields:
+
+| Field         | Type                                 | Default  |
+|---------------|--------------------------------------|----------|
+| `title`       | string (max 255), required on create | -        |
+| `description` | string or null                       | null     |
+| `status`      | `todo`, `in-progress`, `done`        | `todo`   |
+| `priority`    | `low`, `medium`, `high`              | `medium` |
+| `due_date`    | `YYYY-MM-DD` or null                 | null     |
+| `user_id`     | positive integer (owner) or null     | null     |
 
 ## Status
-All four endpoints are working.
+All four endpoints are working with the extended task fields.

@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 final class TaskController
 {
-    private const STATUSES = ['pending', 'in_progress', 'done'];
+    private const STATUSES   = ['todo', 'in-progress', 'done'];
+    private const PRIORITIES = ['low', 'medium', 'high'];
 
     public function __construct(private PDO $db)
     {
@@ -23,12 +24,16 @@ final class TaskController
         }
 
         $stmt = $this->db->prepare(
-            'INSERT INTO tasks (title, description, status) VALUES (:title, :description, :status)'
+            'INSERT INTO tasks (title, description, status, priority, due_date, user_id)
+             VALUES (:title, :description, :status, :priority, :due_date, :user_id)'
         );
         $stmt->execute([
             'title'       => $data['title'],
             'description' => $data['description'] ?? null,
-            'status'      => $data['status'] ?? 'pending',
+            'status'      => $data['status'] ?? 'todo',
+            'priority'    => $data['priority'] ?? 'medium',
+            'due_date'    => $data['due_date'] ?? null,
+            'user_id'     => $data['user_id'] ?? null,
         ]);
 
         return [201, $this->find((int) $this->db->lastInsertId())];
@@ -42,7 +47,7 @@ final class TaskController
 
         [$errors, $data] = $this->validate($input, false);
         if (!$data && !$errors) {
-            $errors['body'] = 'Provide at least one of: title, description, status.';
+            $errors['body'] = 'Provide at least one of: title, description, status, priority, due_date, user_id.';
         }
         if ($errors) {
             return [422, ['errors' => $errors]];
@@ -107,6 +112,37 @@ final class TaskController
                 $errors['status'] = 'Status must be one of: ' . implode(', ', self::STATUSES) . '.';
             } else {
                 $data['status'] = $input['status'];
+            }
+        }
+
+        if (array_key_exists('priority', $input)) {
+            if (!in_array($input['priority'], self::PRIORITIES, true)) {
+                $errors['priority'] = 'Priority must be one of: ' . implode(', ', self::PRIORITIES) . '.';
+            } else {
+                $data['priority'] = $input['priority'];
+            }
+        }
+
+        if (array_key_exists('due_date', $input)) {
+            $date = $input['due_date'];
+            if ($date === null) {
+                $data['due_date'] = null;
+            } else {
+                $parsed = is_string($date) ? DateTimeImmutable::createFromFormat('!Y-m-d', $date) : false;
+                if ($parsed === false || $parsed->format('Y-m-d') !== $date) {
+                    $errors['due_date'] = 'Due date must be a valid date in YYYY-MM-DD format, or null.';
+                } else {
+                    $data['due_date'] = $date;
+                }
+            }
+        }
+
+        if (array_key_exists('user_id', $input)) {
+            $userId = $input['user_id'];
+            if ($userId !== null && (!is_int($userId) || $userId < 1)) {
+                $errors['user_id'] = 'User ID must be a positive integer or null.';
+            } else {
+                $data['user_id'] = $userId;
             }
         }
 
