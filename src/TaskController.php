@@ -1,0 +1,115 @@
+<?php
+
+declare(strict_types=1);
+
+final class TaskController
+{
+    private const STATUSES = ['pending', 'in_progress', 'done'];
+
+    public function __construct(private PDO $db)
+    {
+    }
+
+    public function list(): array
+    {
+        return [200, $this->db->query('SELECT * FROM tasks ORDER BY id DESC')->fetchAll()];
+    }
+
+    public function create(array $input): array
+    {
+        [$errors, $data] = $this->validate($input, true);
+        if ($errors) {
+            return [422, ['errors' => $errors]];
+        }
+
+        $stmt = $this->db->prepare(
+            'INSERT INTO tasks (title, description, status) VALUES (:title, :description, :status)'
+        );
+        $stmt->execute([
+            'title'       => $data['title'],
+            'description' => $data['description'] ?? null,
+            'status'      => $data['status'] ?? 'pending',
+        ]);
+
+        return [201, $this->find((int) $this->db->lastInsertId())];
+    }
+
+    public function update(int $id, array $input): array
+    {
+        if ($this->find($id) === null) {
+            return [404, ['error' => 'Task not found']];
+        }
+
+        [$errors, $data] = $this->validate($input, false);
+        if (!$data && !$errors) {
+            $errors['body'] = 'Provide at least one of: title, description, status.';
+        }
+        if ($errors) {
+            return [422, ['errors' => $errors]];
+        }
+
+        $sets = [];
+        foreach (array_keys($data) as $column) {
+            $sets[] = "$column = :$column";
+        }
+        $data['id'] = $id;
+
+        $stmt = $this->db->prepare('UPDATE tasks SET ' . implode(', ', $sets) . ' WHERE id = :id');
+        $stmt->execute($data);
+
+        return [200, $this->find($id)];
+    }
+
+    public function delete(int $id): array
+    {
+        $stmt = $this->db->prepare('DELETE FROM tasks WHERE id = :id');
+        $stmt->execute(['id' => $id]);
+
+        return $stmt->rowCount() === 0
+            ? [404, ['error' => 'Task not found']]
+            : [200, ['message' => 'Task deleted']];
+    }
+
+    private function find(int $id): ?array
+    {
+        $stmt = $this->db->prepare('SELECT * FROM tasks WHERE id = :id');
+        $stmt->execute(['id' => $id]);
+        $task = $stmt->fetch();
+
+        return $task === false ? null : $task;
+    }
+
+    private function validate(array $input, bool $requireTitle): array
+    {
+        $errors = [];
+        $data = [];
+
+        if (array_key_exists('title', $input)) {
+            if (!is_string($input['title']) || !preg_match('/^.{1,255}$/su', trim($input['title']))) {
+                $errors['title'] = 'Title must be a non-empty string (max 255 characters).';
+            } else {
+                $data['title'] = trim($input['title']);
+            }
+        } elseif ($requireTitle) {
+            $errors['title'] = 'Title is required.';
+        }
+
+        if (array_key_exists('description', $input)) {
+            if ($input['description'] !== null && !is_string($input['description'])) {
+                $errors['description'] = 'Description must be a string or null.';
+            } else {
+                $data['description'] = $input['description'];
+            }
+        }
+
+        if (array_key_exists('status', $input)) {
+            if (!in_array($input['status'], self::STATUSES, true)) {
+                $errors['status'] = 'Status must be one of: ' . implode(', ', self::STATUSES) . '.';
+            } else {
+                $data['status'] = $input['status'];
+            }
+        }
+
+        return [$errors, $data];
+    }
+}

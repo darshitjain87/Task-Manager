@@ -14,5 +14,18 @@ From the project root, run:
 
 This creates the `task_manager` database and the `tasks` table.
 
+## Running
+    php -S localhost:8000 -t public
+
+## API
+| Method | Endpoint     | Description                                    |
+|--------|--------------|------------------------------------------------|
+| GET    | /tasks       | List all tasks                                 |
+| POST   | /tasks       | Create a task (`title` required)               |
+| PUT    | /tasks/{id}  | Update `title`, `description`, and/or `status` |
+| DELETE | /tasks/{id}  | Delete a task                                  |
+
+Valid statuses: `pending`, `in_progress`, `done`.
+
 ## Status
-Database schema created. API in progress.
+All four endpoints are working.
