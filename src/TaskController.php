@@ -11,9 +11,57 @@ final class TaskController
     {
     }
 
-    public function list(): array
+    public function list(array $query): array
     {
-        return [200, $this->db->query('SELECT * FROM tasks ORDER BY id DESC')->fetchAll()];
+        $errors = [];
+        $where  = '';
+        $status = null;
+
+        if (isset($query['status'])) {
+            if (!in_array($query['status'], self::STATUSES, true)) {
+                $errors['status'] = 'Status must be one of: ' . implode(', ', self::STATUSES) . '.';
+            } else {
+                $status = $query['status'];
+                $where  = ' WHERE status = :status';
+            }
+        }
+
+        $page  = $this->positiveInt($query['page'] ?? 1);
+        $limit = $this->positiveInt($query['limit'] ?? 10);
+
+        if ($page === null) {
+            $errors['page'] = 'Page must be a positive integer.';
+        }
+        if ($limit === null || $limit > 100) {
+            $errors['limit'] = 'Limit must be an integer between 1 and 100.';
+        }
+        if ($errors) {
+            return [422, ['errors' => $errors]];
+        }
+
+        $count = $this->db->prepare('SELECT COUNT(*) FROM tasks' . $where);
+        if ($status !== null) {
+            $count->bindValue(':status', $status);
+        }
+        $count->execute();
+        $total = (int) $count->fetchColumn();
+
+        $stmt = $this->db->prepare(
+            'SELECT * FROM tasks' . $where . ' ORDER BY id DESC LIMIT :limit OFFSET :offset'
+        );
+        if ($status !== null) {
+            $stmt->bindValue(':status', $status);
+        }
+        $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+        $stmt->bindValue(':offset', ($page - 1) * $limit, PDO::PARAM_INT);
+        $stmt->execute();
+
+        return [200, [
+            'data'  => $stmt->fetchAll(),
+            'page'  => $page,
+            'limit' => $limit,
+            'total' => $total,
+        ]];
     }
 
     public function create(array $input): array
@@ -73,6 +121,13 @@ final class TaskController
         return $stmt->rowCount() === 0
             ? [404, ['error' => 'Task not found']]
             : [200, ['message' => 'Task deleted']];
+    }
+
+    private function positiveInt(mixed $value): ?int
+    {
+        $int = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+        return $int === false ? null : $int;
     }
 
     private function find(int $id): ?array

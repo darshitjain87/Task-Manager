@@ -31,7 +31,7 @@ try {
 
     if ($path === '/tasks') {
         if ($method === 'GET') {
-            [$status, $body] = $tasks->list();
+            [$status, $body] = $tasks->list($_GET);
             respond($status, $body);
         }
         if ($method === 'POST') {
