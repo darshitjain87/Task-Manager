@@ -125,7 +125,7 @@ erDiagram
 - `tasks.user_id` references `users.id` (`SET NULL`: deleting a user keeps their tasks, unassigned).
 - `audit_log.admin_id` references `users.id` (`RESTRICT`: audit history is never orphaned). `task_id` has no foreign key, so entries survive task deletion.
 - Emails are unique and case-insensitive (collation). Titles can't be blank (`CHECK`).
-- Indexes: `tasks (user_id, status, id)` serves a user's list with or without a status filter; `tasks (status, id)` serves the admin's status filter. `audit_log` is indexed by `(admin_id, created_at)` and `task_id`.
+- Indexes on `tasks`: `(user_id, status, id)` for a user's list filtered by status, `(user_id, id)` for a user's unfiltered list, `(status, id)` for the admin's status filter. `audit_log` is indexed by `(admin_id, created_at)` and `task_id`. Justification and `EXPLAIN` output: `docs/indexing.md` and `docs/explain-output.txt`.
 
 ## Status
 All four endpoints are working with the extended task fields.

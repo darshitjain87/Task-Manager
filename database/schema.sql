@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS tasks (
   user_id     INT UNSIGNED NULL,
   PRIMARY KEY (id),
   KEY idx_tasks_user_status (user_id, status, id),
+  KEY idx_tasks_user_id (user_id, id),
   KEY idx_tasks_status (status, id),
   CONSTRAINT chk_tasks_title CHECK (CHAR_LENGTH(TRIM(title)) > 0),
   CONSTRAINT fk_tasks_user FOREIGN KEY (user_id) REFERENCES users (id)
