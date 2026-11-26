@@ -74,5 +74,8 @@ Open http://localhost:5173. Requests to `/api` are proxied to the PHP API.
 
 Limits: title 255 characters, description 5000 characters, `user_id` up to 4294967295.
 
+## Authentication
+Session-based. `POST /auth/login` sets a session cookie. All `/tasks` endpoints return `401` without a valid session.
+
 ## Status
 All four endpoints are working with the extended task fields.

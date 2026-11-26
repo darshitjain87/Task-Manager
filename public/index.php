@@ -7,6 +7,20 @@ require __DIR__ . '/../src/TaskController.php';
 require __DIR__ . '/../src/AuthController.php';
 
 header('Content-Type: application/json; charset=utf-8');
+session_set_cookie_params([
+    'httponly' => true,
+    'samesite' => 'Lax',
+    'secure'   => !empty($_SERVER['HTTPS']),
+]);
+session_start();
+
+function requireAuth(): int
+{
+    if (!isset($_SESSION['user_id'])) {
+        respond(401, ['error' => 'Authentication required']);
+    }
+    return (int) $_SESSION['user_id'];
+}
 
 function respond(int $status, array $data = [], array $headers = []): void
 {
@@ -46,13 +60,20 @@ try {
         if ($method !== 'POST') {
             respond(405, ['error' => 'Method not allowed'], ['Allow: POST']);
         }
-        [$status, $body] = $path === '/auth/register'
-            ? $auth->register(jsonInput())
-            : $auth->login(jsonInput());
+        if ($path === '/auth/register') {
+            [$status, $body] = $auth->register(jsonInput());
+        } else {
+            [$status, $body] = $auth->login(jsonInput());
+            if ($status === 200) {
+                session_regenerate_id(true);
+                $_SESSION['user_id'] = $body['id'];
+            }
+        }
         respond($status, $body);
     }
 
     if ($path === '/tasks') {
+        requireAuth();
         if ($method === 'GET') {
             [$status, $body] = $tasks->list($_GET);
             respond($status, $body);
@@ -65,6 +86,7 @@ try {
     }
 
     if (preg_match('#^/tasks/(\d+)$#', $path, $m)) {
+        requireAuth();
         $id = (int) $m[1];
         if ($method === 'PUT') {
             [$status, $body] = $tasks->update($id, jsonInput());
