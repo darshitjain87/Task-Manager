@@ -83,6 +83,10 @@ final class TaskController
         $owner = $this->isAdmin() && array_key_exists('user_id', $data)
             ? $data['user_id']
             : $this->user['id'];
+        
+        if ($owner !== null && !$this->userExists($owner)) {
+            return [422, ['errors' => ['user_id' => 'User does not exist.']]];
+        }
 
         $stmt = $this->db->prepare(
             'INSERT INTO tasks (title, description, status, priority, due_date, user_id)
@@ -125,6 +129,10 @@ final class TaskController
             return [403, ['error' => 'Only admins can assign tasks to other users']];
         }
 
+        if (isset($data['user_id']) && !$this->userExists($data['user_id'])) {
+            return [422, ['errors' => ['user_id' => 'User does not exist.']]];
+        }
+
         $fields = array_keys($data);
         $sets = [];
         foreach (array_keys($data) as $column) {
@@ -159,6 +167,14 @@ final class TaskController
     private function isAdmin(): bool
     {
         return $this->user['role'] === 'admin';
+    }
+
+    private function userExists(int $id): bool
+    {
+        $stmt = $this->db->prepare('SELECT 1 FROM users WHERE id = :id');
+        $stmt->execute(['id' => $id]);
+
+        return $stmt->fetchColumn() !== false;
     }
 
     private function audit(string $action, int $taskId, array $details): void

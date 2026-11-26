@@ -91,5 +91,40 @@ Task creates, updates, and deletes performed by an admin are recorded in the `au
 
 Accessing another user's task returns `403`. To promote a user, edit the email in `database/make_admin.sql` and run it with `mysql`.
 
+## Database schema
+Defined in `database/schema.sql` (fresh installs); changes for existing databases are in `database/migrations/`.
+
+```mermaid
+erDiagram
+    roles ||--o{ users : "has"
+    users ||--o{ tasks : "owns"
+    users ||--o{ audit_log : "performs"
+    tasks ..o{ audit_log : "referenced by id only"
+    roles { string name PK }
+    users { int id PK
+            string email UK
+            string password_hash
+            string role FK }
+    tasks { int id PK
+            string title
+            text description
+            enum status
+            enum priority
+            date due_date
+            int user_id FK }
+    audit_log { int id PK
+                int admin_id FK
+                string action
+                int task_id
+                json details
+                timestamp created_at }
+```
+
+- `users.role` references `roles.name` (`RESTRICT`: a role in use can't be removed).
+- `tasks.user_id` references `users.id` (`SET NULL`: deleting a user keeps their tasks, unassigned).
+- `audit_log.admin_id` references `users.id` (`RESTRICT`: audit history is never orphaned). `task_id` has no foreign key, so entries survive task deletion.
+- Emails are unique and case-insensitive (collation). Titles can't be blank (`CHECK`).
+- Indexes: `tasks (user_id, status, id)` serves a user's list with or without a status filter; `tasks (status, id)` serves the admin's status filter. `audit_log` is indexed by `(admin_id, created_at)` and `task_id`.
+
 ## Status
 All four endpoints are working with the extended task fields.
