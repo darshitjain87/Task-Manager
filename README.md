@@ -129,9 +129,17 @@ erDiagram
 - Indexes on `tasks`: `(user_id, status, id)` for a user's list filtered by status, `(user_id, id)` for a user's unfiltered list, `(status, id)` for the admin's status filter. `audit_log` is indexed by `(admin_id, created_at)` and `task_id`. Justification and `EXPLAIN` output: `docs/indexing.md` and `docs/explain-output.txt`.
 
 ## Run with Docker
-Requires Docker. Create a `.env` file in the project root:
+Create a `.env` file in the project root (it is ignored by Git and excluded from the images):
 
     MYSQL_ROOT_PASSWORD=choose-a-password
+
+| Variable              | Required | Default | Purpose                                  |
+|-----------------------|----------|---------|------------------------------------------|
+| `MYSQL_ROOT_PASSWORD` | yes      | -       | MySQL root password, also used by the backend |
+| `APP_PORT`            | no       | 8080    | Host port for the app                    |
+| `PMA_PORT`            | no       | 8081    | Host port for phpMyAdmin (localhost only) |
+
+No secrets are stored in the images. The backend reads its database settings (`DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`) from environment variables set by `docker-compose.yml` and fails to start the connection if any is missing. Without Docker, it uses `config/config.php` (also ignored by Git).
 
 Then run:
 

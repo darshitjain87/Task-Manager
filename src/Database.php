@@ -13,9 +13,9 @@ final class Database
                 ? [
                     'host'     => getenv('DB_HOST'),
                     'port'     => (int) (getenv('DB_PORT') ?: 3306),
-                    'name'     => getenv('DB_NAME') ?: 'task_manager',
-                    'user'     => getenv('DB_USER') ?: 'root',
-                    'password' => getenv('DB_PASSWORD') ?: '',
+                    'name'     => self::env('DB_NAME'),
+                    'user'     => self::env('DB_USER'),
+                    'password' => self::env('DB_PASSWORD'),
                     'charset'  => 'utf8mb4',
                 ]
                 : (require __DIR__ . '/../config/config.php')['db'];
@@ -36,5 +36,15 @@ final class Database
         }
 
         return self::$pdo;
+    }
+
+    private static function env(string $name): string
+    {
+        $value = getenv($name);
+        if ($value === false || $value === '') {
+            throw new RuntimeException("Missing environment variable: $name");
+        }
+
+        return $value;
     }
 }
