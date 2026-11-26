@@ -54,7 +54,7 @@ final class AuthController
             return [422, ['error' => 'Email and password are required.']];
         }
 
-        $stmt = $this->db->prepare('SELECT id, email, password_hash FROM users WHERE email = :email');
+        $stmt = $this->db->prepare('SELECT id, email, password_hash, role FROM users WHERE email = :email');
         $stmt->execute(['email' => strtolower(trim($email))]);
         $user = $stmt->fetch();
 
@@ -74,6 +74,6 @@ final class AuthController
             ]);
         }
 
-        return [200, ['id' => (int) $user['id'], 'email' => $user['email']]];
+        return [200, ['id' => (int) $user['id'], 'email' => $user['email'], 'role' => $user['role']]];
     }
 }

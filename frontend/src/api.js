@@ -1,4 +1,5 @@
-const BASE = '/api/tasks';
+const API = '/api';
+const BASE = `${API}/tasks`;
 
 async function request(url, options) {
   const res = await fetch(url, {
@@ -13,11 +14,19 @@ async function request(url, options) {
         ? Object.values(body.errors).join(' ')
         : body?.error || `Request failed (${res.status})`
     );
+    err.status = res.status;
     err.fields = body?.errors ?? null;
     throw err;
   }
   return body;
 }
+
+export const getMe = () => request(`${API}/auth/me`);
+export const login = (email, password) =>
+  request(`${API}/auth/login`, { method: 'POST', body: JSON.stringify({ email, password }) });
+export const register = (email, password) =>
+  request(`${API}/auth/register`, { method: 'POST', body: JSON.stringify({ email, password }) });
+export const logout = () => request(`${API}/auth/logout`, { method: 'POST' });
 
 export const listTasks = () => request(`${BASE}?limit=100`);
 export const createTask = (task) =>

@@ -6,7 +6,7 @@ const TITLE_MAX = 255;
 const DESCRIPTION_MAX = 5000;
 const USER_ID_MAX = 4294967295;
 
-function validate(form) {
+function validate(form, isAdmin) {
   const errors = {};
 
   const title = form.title.trim();
@@ -21,7 +21,7 @@ function validate(form) {
     errors.due_date = 'Due date must be a valid date.';
   }
 
-  if (form.user_id !== '') {
+  if (isAdmin && form.user_id !== '') {
     const id = Number(form.user_id);
     if (!Number.isInteger(id) || id < 1 || id > USER_ID_MAX) {
       errors.user_id = 'Owner must be a positive whole number.';
@@ -31,7 +31,7 @@ function validate(form) {
   return errors;
 }
 
-export default function TaskForm({ task, onSubmit, onCancel }) {
+export default function TaskForm({ task, isAdmin, onSubmit, onCancel }) {
   const [form, setForm] = useState({
     title: task?.title ?? '',
     description: task?.description ?? '',
@@ -54,20 +54,23 @@ export default function TaskForm({ task, onSubmit, onCancel }) {
     e.preventDefault();
     setFormError(null);
 
-    const found = validate(form);
+    const found = validate(form, isAdmin);
     setErrors(found);
     if (Object.keys(found).length > 0) return;
 
     setSaving(true);
     try {
-      await onSubmit({
+      const payload = {
         title: form.title.trim(),
         description: form.description.trim() || null,
         status: form.status,
         priority: form.priority,
         due_date: form.due_date || null,
-        user_id: form.user_id === '' ? null : Number(form.user_id),
-      });
+      };
+      if (isAdmin) {
+        payload.user_id = form.user_id === '' ? null : Number(form.user_id);
+      }
+      await onSubmit(payload);
     } catch (err) {
       if (err.fields) setErrors(err.fields);
       else setFormError(err.message);
@@ -107,10 +110,12 @@ export default function TaskForm({ task, onSubmit, onCancel }) {
           {errors.due_date && <span className="error">{errors.due_date}</span>}
         </label>
 
-        <label>Owner
-          <input type="number" min="1" step="1" name="user_id" value={form.user_id} onChange={change} />
-          {errors.user_id && <span className="error">{errors.user_id}</span>}
-        </label>
+        {isAdmin && (
+          <label>Owner
+            <input type="number" min="1" step="1" name="user_id" value={form.user_id} onChange={change} />
+            {errors.user_id && <span className="error">{errors.user_id}</span>}
+          </label>
+        )}
       </div>
 
       {formError && <p className="error">{formError}</p>}

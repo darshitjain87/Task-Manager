@@ -13,3 +13,4 @@ h3 { margin: 0; }
 .tag.high { background: #f8c9c9; }
 .tag.medium { background: #fde9b8; }
 .tag.low { background: #cfe8cf; }
+.auth { max-width: 380px; margin-top: 3rem; }

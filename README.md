@@ -27,6 +27,8 @@ This creates the `task_manager` database and the `tasks` table.
 | DELETE | /tasks/{id}    | Delete a task                                |
 | POST   | /auth/register | Register (`email`, `password` 8-72 chars)    |
 | POST   | /auth/login    | Verify credentials, returns `id` and `email` |
+| GET    | /auth/me       | Current user (`id`, `email`, `role`)         |
+| POST   | /auth/logout   | End the session (204)                        |
 
 Task fields:
 
@@ -57,6 +59,7 @@ React app (Vite) in `frontend/`. With the API running on port 8000:
     npm run dev
 
 Open http://localhost:5173. Requests to `/api` are proxied to the PHP API.
+Routes: `/login`, `/register`, and `/` (tasks, login required). Unauthenticated visitors are redirected to `/login`. The Owner field and column are shown to admins only.
 
 ## Status codes
 
