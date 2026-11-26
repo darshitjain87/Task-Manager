@@ -1,0 +1,11 @@
+USE task_manager;
+
+CREATE TABLE IF NOT EXISTS audit_log (
+  id         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  admin_id   INT UNSIGNED NOT NULL,
+  action     VARCHAR(50) NOT NULL,
+  task_id    INT UNSIGNED NULL,
+  details    JSON NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id)
+) ENGINE=InnoDB;

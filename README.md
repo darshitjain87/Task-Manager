@@ -86,6 +86,9 @@ Sessions expire after 30 minutes of inactivity or 8 hours after login (`SESSION_
 - `user` (default on registration): sees and manages only their own tasks.
 - `admin`: sees and manages all tasks and can assign tasks to any user.
 
+## Audit log
+Task creates, updates, and deletes performed by an admin are recorded in the `audit_log` table (`admin_id`, `action`, `task_id`, `details`, `created_at`). Updates record only the names of the changed fields. Read it with SQL, for example: `SELECT * FROM audit_log ORDER BY id DESC;`
+
 Accessing another user's task returns `403`. To promote a user, edit the email in `database/make_admin.sql` and run it with `mysql`.
 
 ## Status

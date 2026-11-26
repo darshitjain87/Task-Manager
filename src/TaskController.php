@@ -97,7 +97,10 @@ final class TaskController
             'user_id'     => $owner,
         ]);
 
-        return [201, $this->find((int) $this->db->lastInsertId())];
+        $id = (int) $this->db->lastInsertId();
+        $this->audit('task.create', $id, ['owner' => $owner]);
+
+        return [201, $this->find($id)];
     }
 
     public function update(int $id, array $input): array
@@ -122,6 +125,7 @@ final class TaskController
             return [403, ['error' => 'Only admins can assign tasks to other users']];
         }
 
+        $fields = array_keys($data);
         $sets = [];
         foreach (array_keys($data) as $column) {
             $sets[] = "$column = :$column";
@@ -130,6 +134,7 @@ final class TaskController
 
         $stmt = $this->db->prepare('UPDATE tasks SET ' . implode(', ', $sets) . ' WHERE id = :id');
         $stmt->execute($data);
+        $this->audit('task.update', $id, ['fields' => $fields, 'owner' => $task['user_id']]);
 
         return [200, $this->find($id)];
     }
@@ -146,6 +151,7 @@ final class TaskController
 
         $stmt = $this->db->prepare('DELETE FROM tasks WHERE id = :id');
         $stmt->execute(['id' => $id]);
+        $this->audit('task.delete', $id, ['title' => $task['title'], 'owner' => $task['user_id']]);
 
         return [204, []];
     }
@@ -153,6 +159,24 @@ final class TaskController
     private function isAdmin(): bool
     {
         return $this->user['role'] === 'admin';
+    }
+
+    private function audit(string $action, int $taskId, array $details): void
+    {
+        if (!$this->isAdmin()) {
+            return;
+        }
+
+        $stmt = $this->db->prepare(
+            'INSERT INTO audit_log (admin_id, action, task_id, details)
+             VALUES (:admin, :action, :task, :details)'
+        );
+        $stmt->execute([
+            'admin'   => $this->user['id'],
+            'action'  => $action,
+            'task'    => $taskId,
+            'details' => json_encode($details),
+        ]);
     }
 
     private function canAccess(array $task): bool
