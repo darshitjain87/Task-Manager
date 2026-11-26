@@ -137,7 +137,7 @@ Then run:
 
     docker compose up --build
 
-Open http://localhost:8080. The `db`, `backend` (PHP), and `frontend` (nginx serving the React build, proxying `/api`) containers start together, and `database/schema.sql` is loaded on the first start. Stop with `docker compose down`; add `-v` to also delete the database data.
+Open http://localhost:8080 for the app. phpMyAdmin is at http://localhost:8081 (localhost only; log in as `root` with your `MYSQL_ROOT_PASSWORD`). The `db`, `backend` (PHP), `frontend` (nginx serving the React build, proxying `/api`), and `phpmyadmin` containers start together, and `database/schema.sql` is loaded on the first start. Stop with `docker compose down`; add `-v` to also delete the database data.
 
 To make a user admin, edit the email in `database/make_admin.sql` and run:
 

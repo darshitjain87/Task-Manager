@@ -30,5 +30,15 @@ services:
     depends_on:
       - backend
 
+  phpmyadmin:
+    image: phpmyadmin:5
+    environment:
+      PMA_HOST: db
+    ports:
+      - "127.0.0.1:8081:80"
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   db_data:
