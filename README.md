@@ -129,23 +129,23 @@ erDiagram
 - Indexes on `tasks`: `(user_id, status, id)` for a user's list filtered by status, `(user_id, id)` for a user's unfiltered list, `(status, id)` for the admin's status filter. `audit_log` is indexed by `(admin_id, created_at)` and `task_id`. Justification and `EXPLAIN` output: `docs/indexing.md` and `docs/explain-output.txt`.
 
 ## Run with Docker
-Create a `.env` file in the project root (it is ignored by Git and excluded from the images):
+No setup is needed:
 
-    MYSQL_ROOT_PASSWORD=choose-a-password
+    docker compose up
+
+The first start builds the images and loads `database/schema.sql`. The app is at http://localhost:8080.
+
+To override settings, create a `.env` file in the project root (ignored by Git and excluded from the images). **Set your own `MYSQL_ROOT_PASSWORD` for any shared or deployed host.** The default is for local use only.
 
 | Variable              | Required | Default | Purpose                                  |
 |-----------------------|----------|---------|------------------------------------------|
-| `MYSQL_ROOT_PASSWORD` | yes      | -       | MySQL root password, also used by the backend |
+| `MYSQL_ROOT_PASSWORD` | no       | `local-dev-password` | MySQL root password, also used by the backend. Applied when the data volume is first created; after changing it, run `docker compose down -v` |
 | `APP_PORT`            | no       | 8080    | Host port for the app                    |
 | `PMA_PORT`            | no       | 8081    | Host port for phpMyAdmin (localhost only) |
 
 No secrets are stored in the images. The backend reads its database settings (`DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`) from environment variables set by `docker-compose.yml` and fails to start the connection if any is missing. Without Docker, it uses `config/config.php` (also ignored by Git).
 
-Then run:
-
-    docker compose up --build
-
-Open http://localhost:8080 for the app. phpMyAdmin is at http://localhost:8081 (localhost only; log in as `root` with your `MYSQL_ROOT_PASSWORD`). The `db`, `backend` (PHP), `frontend` (nginx serving the React build, proxying `/api`), and `phpmyadmin` containers start together, and `database/schema.sql` is loaded on the first start. Stop with `docker compose down`; add `-v` to also delete the database data.
+phpMyAdmin is at http://localhost:8081 (localhost only; log in as root with your MYSQL_ROOT_PASSWORD (default local-dev-password)). The `db`, `backend` (PHP), `frontend` (nginx serving the React build, proxying `/api`), and `phpmyadmin` containers start together, and `database/schema.sql` is loaded on the first start. Stop with `docker compose down`; add `-v` to also delete the database data.
 
 To make a user admin, edit the email in `database/make_admin.sql` and run:
 
