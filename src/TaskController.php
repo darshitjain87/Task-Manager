@@ -23,7 +23,7 @@ final class TaskController
             if (!in_array($query['status'], self::STATUSES, true)) {
                 $errors['status'] = 'Status must be one of: ' . implode(', ', self::STATUSES) . '.';
             } else {
-                $conditions[]     = 'status = :status';
+                $conditions[]     = 't.status = :status';
                 $params['status'] = $query['status'];
             }
         }
@@ -41,18 +41,23 @@ final class TaskController
             return [400, ['errors' => $errors]];
         }
 
-        if (!$this->isAdmin()) {
-            $conditions[]  = 'user_id = :uid';
+        $columns = 't.id, t.title, t.description, t.status, t.priority, t.due_date, t.user_id';
+        $join    = '';
+        if ($this->isAdmin()) {
+            $columns .= ', u.email AS owner_email';
+            $join     = ' LEFT JOIN users u ON u.id = t.user_id';
+        } else {
+            $conditions[]  = 't.user_id = :uid';
             $params['uid'] = $this->user['id'];
         }
         $where = $conditions ? ' WHERE ' . implode(' AND ', $conditions) : '';
 
-        $count = $this->db->prepare('SELECT COUNT(*) FROM tasks' . $where);
+        $count = $this->db->prepare('SELECT COUNT(*) FROM tasks t' . $where);
         $count->execute($params);
         $total = (int) $count->fetchColumn();
 
         $stmt = $this->db->prepare(
-            'SELECT * FROM tasks' . $where . ' ORDER BY id DESC LIMIT :limit OFFSET :offset'
+            "SELECT $columns FROM tasks t" . $join . $where . ' ORDER BY t.id DESC LIMIT :limit OFFSET :offset'
         );
         foreach ($params as $key => $value) {
             $stmt->bindValue(':' . $key, $value);
@@ -67,6 +72,32 @@ final class TaskController
             'limit' => $limit,
             'total' => $total,
         ]];
+    }
+
+    public function countsPerUser(): array
+    {
+        if (!$this->isAdmin()) {
+            return [403, ['error' => 'Forbidden']];
+        }
+
+        $rows = $this->db->query(
+            "SELECT u.id, u.email,
+                    COUNT(t.id)                                          AS total,
+                    COUNT(CASE WHEN t.status = 'todo' THEN 1 END)        AS todo,
+                    COUNT(CASE WHEN t.status = 'in-progress' THEN 1 END) AS in_progress,
+                    COUNT(CASE WHEN t.status = 'done' THEN 1 END)        AS done
+             FROM users u
+             LEFT JOIN tasks t ON t.user_id = u.id
+             GROUP BY u.id, u.email
+             ORDER BY u.id"
+        )->fetchAll();
+
+        $rows = array_map(
+            static fn (array $r): array => array_map('intval', array_diff_key($r, ['email' => 1])) + ['email' => $r['email']],
+            $rows
+        );
+
+        return [200, ['data' => $rows]];
     }
 
     public function create(array $input): array

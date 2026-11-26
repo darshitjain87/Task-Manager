@@ -128,6 +128,15 @@ try {
         respond(204);
     }
 
+    if ($path === '/stats/users') {
+        $tasks = new TaskController($db, requireAuth($db));
+        if ($method !== 'GET') {
+            respond(405, ['error' => 'Method not allowed'], ['Allow: GET']);
+        }
+        [$status, $body] = $tasks->countsPerUser();
+        respond($status, $body);
+    }
+
     if ($path === '/tasks') {
         $tasks = new TaskController($db, requireAuth($db));
         if ($method === 'GET') {

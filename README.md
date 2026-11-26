@@ -29,6 +29,7 @@ This creates the `task_manager` database and the `tasks` table.
 | POST   | /auth/login    | Verify credentials, returns `id` and `email` |
 | GET    | /auth/me       | Current user (`id`, `email`, `role`)         |
 | POST   | /auth/logout   | End the session (204)                        |
+| GET    | /stats/users   | Admin only: task counts per user and status  |
 
 Task fields:
 

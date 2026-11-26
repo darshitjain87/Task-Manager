@@ -34,3 +34,4 @@ export const createTask = (task) =>
 export const updateTask = (id, task) =>
   request(`${BASE}/${id}`, { method: 'PUT', body: JSON.stringify(task) });
 export const deleteTask = (id) => request(`${BASE}/${id}`, { method: 'DELETE' });
+export const getUserStats = () => request(`${API}/stats/users`);

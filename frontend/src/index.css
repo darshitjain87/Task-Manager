@@ -14,3 +14,5 @@ h3 { margin: 0; }
 .tag.medium { background: #fde9b8; }
 .tag.low { background: #cfe8cf; }
 .auth { max-width: 380px; margin-top: 3rem; }
+.stats { width: 100%; border-collapse: collapse; }
+.stats th, .stats td { text-align: left; padding: .35rem .5rem; border-bottom: 1px solid #eee; }

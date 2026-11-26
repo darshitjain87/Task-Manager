@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { listTasks, createTask, updateTask, deleteTask } from './api';
 import { useAuth } from './AuthContext';
 import TaskForm, { STATUSES } from './TaskForm';
+import UserStats from './UserStats';
 
 export default function Tasks() {
   const { user, isAdmin, logout, expireSession } = useAuth();
@@ -11,6 +12,8 @@ export default function Tasks() {
   const [editing, setEditing] = useState(null); // null = closed, {} = new, task = edit
   const [busyId, setBusyId] = useState(null);
   const [actionError, setActionError] = useState(null);
+  const [statsVersion, setStatsVersion] = useState(0); // bump to refresh the admin stats
+  const refreshStats = () => setStatsVersion((v) => v + 1);
 
   // A 401 means the session ended: go back to login. Anything else is shown as an error.
   function handleError(err, show) {
@@ -49,6 +52,7 @@ export default function Tasks() {
     }
     setEditing(null);
     load();
+    refreshStats();
   }
 
   async function changeStatus(task, status) {
@@ -56,7 +60,8 @@ export default function Tasks() {
     setActionError(null);
     try {
       const updated = await updateTask(task.id, { status });
-      setTasks((prev) => prev.map((t) => (t.id === task.id ? updated : t)));
+      setTasks((prev) => prev.map((t) => (t.id === task.id ? { ...t, ...updated } : t)));
+      refreshStats();
     } catch (err) {
       handleError(err, setActionError);
     } finally {
@@ -71,6 +76,7 @@ export default function Tasks() {
     try {
       await deleteTask(task.id);
       setTasks((prev) => prev.filter((t) => t.id !== task.id));
+      refreshStats();
     } catch (err) {
       handleError(err, setActionError);
     } finally {
@@ -99,6 +105,8 @@ export default function Tasks() {
         />
       )}
 
+      {isAdmin && <UserStats version={statsVersion} />}
+
       {actionError && <p className="error">{actionError}</p>}
 
       {loading && <p>Loading tasks…</p>}
@@ -122,7 +130,7 @@ export default function Tasks() {
 
           <p className="meta">
             Due: {task.due_date ?? '—'}
-            {isAdmin && <> · Owner: {task.user_id ?? 'unassigned'}</>}
+            {isAdmin && <> · Owner: {task.owner_email ?? 'unassigned'}</>}
           </p>
 
           <div className="row">
