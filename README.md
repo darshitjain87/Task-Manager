@@ -101,7 +101,7 @@ erDiagram
     roles ||--o{ users : "has"
     users ||--o{ tasks : "owns"
     users ||--o{ audit_log : "performs"
-    tasks ..o{ audit_log : "referenced by id only"
+    tasks |o..o{ audit_log : "referenced by id only"
     roles { string name PK }
     users { int id PK
             string email UK
