@@ -8,6 +8,11 @@ require __DIR__ . '/../src/AuthController.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
+const SESSION_IDLE_TIMEOUT = 1800;  // 30 minutes of inactivity
+const SESSION_MAX_LIFETIME = 28800; // 8 hours since login
+
+ini_set('session.gc_maxlifetime', (string) SESSION_IDLE_TIMEOUT);
+
 session_set_cookie_params([
     'httponly' => true,
     'samesite' => 'Lax',
@@ -41,19 +46,46 @@ function jsonInput(): array
     return $data;
 }
 
+function endSession(): void
+{
+    $_SESSION = [];
+    $p = session_get_cookie_params();
+    setcookie(session_name(), '', [
+        'expires'  => time() - 3600,
+        'path'     => $p['path'],
+        'domain'   => $p['domain'],
+        'secure'   => $p['secure'],
+        'httponly' => $p['httponly'],
+        'samesite' => $p['samesite'],
+    ]);
+    session_destroy();
+}
+
 function requireAuth(PDO $db): array
 {
     if (!isset($_SESSION['user_id'])) {
         respond(401, ['error' => 'Authentication required']);
     }
+
+    $now = time();
+    if (
+        $now - ($_SESSION['last_activity'] ?? 0) > SESSION_IDLE_TIMEOUT ||
+        $now - ($_SESSION['created_at'] ?? 0) > SESSION_MAX_LIFETIME
+    ) {
+        endSession();
+        respond(401, ['error' => 'Session expired']);
+    }
+    $_SESSION['last_activity'] = $now;
+
     $stmt = $db->prepare('SELECT id, email, role FROM users WHERE id = :id');
     $stmt->execute(['id' => $_SESSION['user_id']]);
     $user = $stmt->fetch();
 
     if ($user === false) {
-        session_destroy();
+        endSession();
         respond(401, ['error' => 'Authentication required']);
     }
+
     return ['id' => (int) $user['id'], 'email' => $user['email'], 'role' => $user['role']];
 }
 
@@ -75,6 +107,8 @@ try {
             if ($status === 200) {
                 session_regenerate_id(true);
                 $_SESSION['user_id'] = $body['id'];
+                $_SESSION['created_at'] = time();
+                $_SESSION['last_activity'] = time();
             }
         }
         respond($status, $body);
@@ -90,8 +124,7 @@ try {
         if ($method !== 'POST') {
             respond(405, ['error' => 'Method not allowed'], ['Allow: POST']);
         }
-        $_SESSION = [];
-        session_destroy();
+        endSession();
         respond(204);
     }
 

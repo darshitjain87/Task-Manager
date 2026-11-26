@@ -80,6 +80,7 @@ Limits: title 255 characters, description 5000 characters, `user_id` up to 42949
 
 ## Authentication
 Session-based. `POST /auth/login` sets a session cookie. All `/tasks` endpoints return `401` without a valid session.
+Sessions expire after 30 minutes of inactivity or 8 hours after login (`SESSION_IDLE_TIMEOUT` and `SESSION_MAX_LIFETIME` in `public/index.php`). Expired sessions return `401`, and the React app redirects to `/login`. `POST /auth/logout` destroys the session and clears the cookie.
 
 ## Roles
 - `user` (default on registration): sees and manages only their own tasks.
