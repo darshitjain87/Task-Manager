@@ -66,6 +66,7 @@ Open http://localhost:5173. Requests to `/api` are proxied to the PHP API.
 | 201  | Task created (`Location` header set)                 |
 | 204  | Task deleted (no body)                               |
 | 400  | Malformed JSON or invalid query params               |
+| 403  | Forbidden (not your task, or admin-only action)      |
 | 404  | Task or route not found                              |
 | 405  | Method not allowed (`Allow` header set)              |
 | 415  | `Content-Type` must be `application/json`            |
@@ -76,6 +77,12 @@ Limits: title 255 characters, description 5000 characters, `user_id` up to 42949
 
 ## Authentication
 Session-based. `POST /auth/login` sets a session cookie. All `/tasks` endpoints return `401` without a valid session.
+
+## Roles
+- `user` (default on registration): sees and manages only their own tasks.
+- `admin`: sees and manages all tasks and can assign tasks to any user.
+
+Accessing another user's task returns `403`. To promote a user, edit the email in `database/make_admin.sql` and run it with `mysql`.
 
 ## Status
 All four endpoints are working with the extended task fields.

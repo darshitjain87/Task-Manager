@@ -7,20 +7,13 @@ require __DIR__ . '/../src/TaskController.php';
 require __DIR__ . '/../src/AuthController.php';
 
 header('Content-Type: application/json; charset=utf-8');
+
 session_set_cookie_params([
     'httponly' => true,
     'samesite' => 'Lax',
     'secure'   => !empty($_SERVER['HTTPS']),
 ]);
 session_start();
-
-function requireAuth(): int
-{
-    if (!isset($_SESSION['user_id'])) {
-        respond(401, ['error' => 'Authentication required']);
-    }
-    return (int) $_SESSION['user_id'];
-}
 
 function respond(int $status, array $data = [], array $headers = []): void
 {
@@ -48,13 +41,30 @@ function jsonInput(): array
     return $data;
 }
 
+function requireAuth(PDO $db): array
+{
+    if (!isset($_SESSION['user_id'])) {
+        respond(401, ['error' => 'Authentication required']);
+    }
+
+    $stmt = $db->prepare('SELECT id, role FROM users WHERE id = :id');
+    $stmt->execute(['id' => $_SESSION['user_id']]);
+    $user = $stmt->fetch();
+
+    if ($user === false) {
+        session_destroy();
+        respond(401, ['error' => 'Authentication required']);
+    }
+
+    return ['id' => (int) $user['id'], 'role' => $user['role']];
+}
+
 $method = $_SERVER['REQUEST_METHOD'];
 $path   = rtrim(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), '/');
 
 try {
-    $tasks = new TaskController(Database::connection());
-
-    $auth = new AuthController(Database::connection());
+    $db   = Database::connection();
+    $auth = new AuthController($db);
 
     if ($path === '/auth/register' || $path === '/auth/login') {
         if ($method !== 'POST') {
@@ -73,7 +83,7 @@ try {
     }
 
     if ($path === '/tasks') {
-        requireAuth();
+        $tasks = new TaskController($db, requireAuth($db));
         if ($method === 'GET') {
             [$status, $body] = $tasks->list($_GET);
             respond($status, $body);
@@ -86,7 +96,7 @@ try {
     }
 
     if (preg_match('#^/tasks/(\d+)$#', $path, $m)) {
-        requireAuth();
+        $tasks = new TaskController($db, requireAuth($db));
         $id = (int) $m[1];
         if ($method === 'PUT') {
             [$status, $body] = $tasks->update($id, jsonInput());

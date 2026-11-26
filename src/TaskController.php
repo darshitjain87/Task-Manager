@@ -9,22 +9,22 @@ final class TaskController
     private const DESCRIPTION_MAX = 5000;
     private const USER_ID_MAX     = 4294967295;
 
-    public function __construct(private PDO $db)
+    public function __construct(private PDO $db, private array $user)
     {
     }
 
     public function list(array $query): array
     {
-        $errors = [];
-        $where  = '';
-        $status = null;
+        $errors     = [];
+        $conditions = [];
+        $params     = [];
 
         if (isset($query['status'])) {
             if (!in_array($query['status'], self::STATUSES, true)) {
                 $errors['status'] = 'Status must be one of: ' . implode(', ', self::STATUSES) . '.';
             } else {
-                $status = $query['status'];
-                $where  = ' WHERE status = :status';
+                $conditions[]     = 'status = :status';
+                $params['status'] = $query['status'];
             }
         }
 
@@ -41,18 +41,21 @@ final class TaskController
             return [400, ['errors' => $errors]];
         }
 
-        $count = $this->db->prepare('SELECT COUNT(*) FROM tasks' . $where);
-        if ($status !== null) {
-            $count->bindValue(':status', $status);
+        if (!$this->isAdmin()) {
+            $conditions[]  = 'user_id = :uid';
+            $params['uid'] = $this->user['id'];
         }
-        $count->execute();
+        $where = $conditions ? ' WHERE ' . implode(' AND ', $conditions) : '';
+
+        $count = $this->db->prepare('SELECT COUNT(*) FROM tasks' . $where);
+        $count->execute($params);
         $total = (int) $count->fetchColumn();
 
         $stmt = $this->db->prepare(
             'SELECT * FROM tasks' . $where . ' ORDER BY id DESC LIMIT :limit OFFSET :offset'
         );
-        if ($status !== null) {
-            $stmt->bindValue(':status', $status);
+        foreach ($params as $key => $value) {
+            $stmt->bindValue(':' . $key, $value);
         }
         $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
         $stmt->bindValue(':offset', ($page - 1) * $limit, PDO::PARAM_INT);
@@ -73,6 +76,14 @@ final class TaskController
             return [422, ['errors' => $errors]];
         }
 
+        if (!$this->isAdmin() && array_key_exists('user_id', $data) && $data['user_id'] !== $this->user['id']) {
+            return [403, ['error' => 'Only admins can assign tasks to other users']];
+        }
+
+        $owner = $this->isAdmin() && array_key_exists('user_id', $data)
+            ? $data['user_id']
+            : $this->user['id'];
+
         $stmt = $this->db->prepare(
             'INSERT INTO tasks (title, description, status, priority, due_date, user_id)
              VALUES (:title, :description, :status, :priority, :due_date, :user_id)'
@@ -83,7 +94,7 @@ final class TaskController
             'status'      => $data['status'] ?? 'todo',
             'priority'    => $data['priority'] ?? 'medium',
             'due_date'    => $data['due_date'] ?? null,
-            'user_id'     => $data['user_id'] ?? null,
+            'user_id'     => $owner,
         ]);
 
         return [201, $this->find((int) $this->db->lastInsertId())];
@@ -91,8 +102,12 @@ final class TaskController
 
     public function update(int $id, array $input): array
     {
-        if ($this->find($id) === null) {
+        $task = $this->find($id);
+        if ($task === null) {
             return [404, ['error' => 'Task not found']];
+        }
+        if (!$this->canAccess($task)) {
+            return [403, ['error' => 'Forbidden']];
         }
 
         [$errors, $data] = $this->validate($input, false);
@@ -101,6 +116,10 @@ final class TaskController
         }
         if ($errors) {
             return [422, ['errors' => $errors]];
+        }
+
+        if (!$this->isAdmin() && array_key_exists('user_id', $data) && $data['user_id'] !== $this->user['id']) {
+            return [403, ['error' => 'Only admins can assign tasks to other users']];
         }
 
         $sets = [];
@@ -117,12 +136,29 @@ final class TaskController
 
     public function delete(int $id): array
     {
+        $task = $this->find($id);
+        if ($task === null) {
+            return [404, ['error' => 'Task not found']];
+        }
+        if (!$this->canAccess($task)) {
+            return [403, ['error' => 'Forbidden']];
+        }
+
         $stmt = $this->db->prepare('DELETE FROM tasks WHERE id = :id');
         $stmt->execute(['id' => $id]);
 
-        return $stmt->rowCount() === 0
-            ? [404, ['error' => 'Task not found']]
-            : [204, []];
+        return [204, []];
+    }
+
+    private function isAdmin(): bool
+    {
+        return $this->user['role'] === 'admin';
+    }
+
+    private function canAccess(array $task): bool
+    {
+        return $this->isAdmin()
+            || ($task['user_id'] !== null && (int) $task['user_id'] === $this->user['id']);
     }
 
     private function positiveInt(mixed $value): ?int
