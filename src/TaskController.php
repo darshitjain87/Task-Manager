@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 final class TaskController
 {
-    private const STATUSES   = ['todo', 'in-progress', 'done'];
-    private const PRIORITIES = ['low', 'medium', 'high'];
+    private const STATUSES        = ['todo', 'in-progress', 'done'];
+    private const PRIORITIES      = ['low', 'medium', 'high'];
+    private const DESCRIPTION_MAX = 5000;
+    private const USER_ID_MAX     = 4294967295;
 
     public function __construct(private PDO $db)
     {
@@ -36,7 +38,7 @@ final class TaskController
             $errors['limit'] = 'Limit must be an integer between 1 and 100.';
         }
         if ($errors) {
-            return [422, ['errors' => $errors]];
+            return [400, ['errors' => $errors]];
         }
 
         $count = $this->db->prepare('SELECT COUNT(*) FROM tasks' . $where);
@@ -120,7 +122,7 @@ final class TaskController
 
         return $stmt->rowCount() === 0
             ? [404, ['error' => 'Task not found']]
-            : [200, ['message' => 'Task deleted']];
+            : [204, []];
     }
 
     private function positiveInt(mixed $value): ?int
@@ -155,10 +157,18 @@ final class TaskController
         }
 
         if (array_key_exists('description', $input)) {
-            if ($input['description'] !== null && !is_string($input['description'])) {
+            $description = $input['description'];
+            if ($description === null) {
+                $data['description'] = null;
+            } elseif (!is_string($description)) {
                 $errors['description'] = 'Description must be a string or null.';
             } else {
-                $data['description'] = $input['description'];
+                $description = trim($description);
+                if (mb_strlen($description) > self::DESCRIPTION_MAX) {
+                    $errors['description'] = 'Description must be at most ' . self::DESCRIPTION_MAX . ' characters.';
+                } else {
+                    $data['description'] = $description === '' ? null : $description;
+                }
             }
         }
 
@@ -194,7 +204,7 @@ final class TaskController
 
         if (array_key_exists('user_id', $input)) {
             $userId = $input['user_id'];
-            if ($userId !== null && (!is_int($userId) || $userId < 1)) {
+            if ($userId !== null && (!is_int($userId) || $userId < 1 || $userId > self::USER_ID_MAX)) {
                 $errors['user_id'] = 'User ID must be a positive integer or null.';
             } else {
                 $data['user_id'] = $userId;

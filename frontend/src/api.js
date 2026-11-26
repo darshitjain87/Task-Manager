@@ -8,10 +8,13 @@ async function request(url, options) {
   const body = await res.json().catch(() => null);
 
   if (!res.ok) {
-    const message = body?.errors
-      ? Object.values(body.errors).join(' ')
-      : body?.error || `Request failed (${res.status})`;
-    throw new Error(message);
+    const err = new Error(
+      body?.errors
+        ? Object.values(body.errors).join(' ')
+        : body?.error || `Request failed (${res.status})`
+    );
+    err.fields = body?.errors ?? null;
+    throw err;
   }
   return body;
 }

@@ -6,6 +6,7 @@ A small PHP REST API to create, list, update, and delete tasks, backed by MySQL.
 - PHP 8.6 (CLI)
 - MySQL 9.7
 - Git
+- PHP extensions: `pdo_mysql`, `mbstring`
 
 ## Database Setup
 From the project root, run:
@@ -54,6 +55,22 @@ React app (Vite) in `frontend/`. With the API running on port 8000:
     npm run dev
 
 Open http://localhost:5173. Requests to `/api` are proxied to the PHP API.
+
+## Status codes
+
+| Code | Meaning                                              |
+|------|------------------------------------------------------|
+| 200  | OK (list, update)                                    |
+| 201  | Task created (`Location` header set)                 |
+| 204  | Task deleted (no body)                               |
+| 400  | Malformed JSON or invalid query params               |
+| 404  | Task or route not found                              |
+| 405  | Method not allowed (`Allow` header set)              |
+| 415  | `Content-Type` must be `application/json`            |
+| 422  | Field validation failed (`{"errors": {field: msg}}`) |
+| 500  | Server error                                         |
+
+Limits: title 255 characters, description 5000 characters, `user_id` up to 4294967295.
 
 ## Status
 All four endpoints are working with the extended task fields.

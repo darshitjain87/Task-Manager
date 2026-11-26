@@ -7,15 +7,25 @@ require __DIR__ . '/../src/TaskController.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
-function respond(int $status, array $data): void
+function respond(int $status, array $data = [], array $headers = []): void
 {
     http_response_code($status);
-    echo json_encode($data);
+    foreach ($headers as $header) {
+        header($header);
+    }
+    if ($status !== 204) {
+        echo json_encode($data);
+    }
     exit;
 }
 
 function jsonInput(): array
 {
+    $type = $_SERVER['CONTENT_TYPE'] ?? '';
+    if (stripos($type, 'application/json') !== 0) {
+        respond(415, ['error' => 'Content-Type must be application/json']);
+    }
+
     $data = json_decode((string) file_get_contents('php://input'), true);
     if (!is_array($data)) {
         respond(400, ['error' => 'Invalid JSON body']);
@@ -36,9 +46,9 @@ try {
         }
         if ($method === 'POST') {
             [$status, $body] = $tasks->create(jsonInput());
-            respond($status, $body);
+            respond($status, $body, $status === 201 ? ['Location: /tasks/' . $body['id']] : []);
         }
-        respond(405, ['error' => 'Method not allowed']);
+        respond(405, ['error' => 'Method not allowed'], ['Allow: GET, POST']);
     }
 
     if (preg_match('#^/tasks/(\d+)$#', $path, $m)) {
@@ -51,7 +61,7 @@ try {
             [$status, $body] = $tasks->delete($id);
             respond($status, $body);
         }
-        respond(405, ['error' => 'Method not allowed']);
+        respond(405, ['error' => 'Method not allowed'], ['Allow: PUT, DELETE']);
     }
 
     respond(404, ['error' => 'Not found']);
