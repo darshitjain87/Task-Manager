@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require __DIR__ . '/../src/Database.php';
 require __DIR__ . '/../src/TaskController.php';
+require __DIR__ . '/../src/AuthController.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -38,6 +39,18 @@ $path   = rtrim(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), '/');
 
 try {
     $tasks = new TaskController(Database::connection());
+
+    $auth = new AuthController(Database::connection());
+
+    if ($path === '/auth/register' || $path === '/auth/login') {
+        if ($method !== 'POST') {
+            respond(405, ['error' => 'Method not allowed'], ['Allow: POST']);
+        }
+        [$status, $body] = $path === '/auth/register'
+            ? $auth->register(jsonInput())
+            : $auth->login(jsonInput());
+        respond($status, $body);
+    }
 
     if ($path === '/tasks') {
         if ($method === 'GET') {

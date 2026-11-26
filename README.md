@@ -19,12 +19,14 @@ This creates the `task_manager` database and the `tasks` table.
     php -S localhost:8000 -t public
 
 ## API
-| Method | Endpoint     | Description                          |
-|--------|--------------|--------------------------------------|
-| GET    | /tasks       | List tasks (`?status=`, `?page=`, `?limit=`) |
-| POST   | /tasks       | Create a task (`title` required)     |
-| PUT    | /tasks/{id}  | Update any task field                |
-| DELETE | /tasks/{id}  | Delete a task                        |
+| Method | Endpoint       | Description                                  |
+|--------|----------------|----------------------------------------------|
+| GET    | /tasks         | List tasks (`?status=`, `?page=`, `?limit=`) |
+| POST   | /tasks         | Create a task (`title` required)             |
+| PUT    | /tasks/{id}    | Update any task field                        |
+| DELETE | /tasks/{id}    | Delete a task                                |
+| POST   | /auth/register | Register (`email`, `password` 8-72 chars)    |
+| POST   | /auth/login    | Verify credentials, returns `id` and `email` |
 
 Task fields:
 
