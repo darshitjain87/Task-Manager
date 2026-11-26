@@ -20,7 +20,7 @@ This creates the `task_manager` database and the `tasks` table.
 ## API
 | Method | Endpoint     | Description                          |
 |--------|--------------|--------------------------------------|
-| GET    | /tasks       | List all tasks                       |
+| GET    | /tasks       | List tasks (`?status=`, `?page=`, `?limit=`) |
 | POST   | /tasks       | Create a task (`title` required)     |
 | PUT    | /tasks/{id}  | Update any task field                |
 | DELETE | /tasks/{id}  | Delete a task                        |
@@ -35,6 +35,25 @@ Task fields:
 | `priority`    | `low`, `medium`, `high`              | `medium` |
 | `due_date`    | `YYYY-MM-DD` or null                 | null     |
 | `user_id`     | positive integer (owner) or null     | null     |
+
+List query parameters:
+
+| Param    | Description                                | Default |
+|----------|--------------------------------------------|---------|
+| `status` | Filter: `todo`, `in-progress`, `done`      | all     |
+| `page`   | Page number (positive integer)             | 1       |
+| `limit`  | Items per page (1-100)                     | 10      |
+
+Response: `{ "data": [...], "page": 1, "limit": 10, "total": 0 }`
+
+## Frontend
+React app (Vite) in `frontend/`. With the API running on port 8000:
+
+    cd frontend
+    npm install
+    npm run dev
+
+Open http://localhost:5173. Requests to `/api` are proxied to the PHP API.
 
 ## Status
 All four endpoints are working with the extended task fields.
