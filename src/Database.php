@@ -9,8 +9,16 @@ final class Database
     public static function connection(): PDO
     {
         if (self::$pdo === null) {
-            $config = require __DIR__ . '/../config/config.php';
-            $db = $config['db'];
+            $db = getenv('DB_HOST') !== false
+                ? [
+                    'host'     => getenv('DB_HOST'),
+                    'port'     => (int) (getenv('DB_PORT') ?: 3306),
+                    'name'     => getenv('DB_NAME') ?: 'task_manager',
+                    'user'     => getenv('DB_USER') ?: 'root',
+                    'password' => getenv('DB_PASSWORD') ?: '',
+                    'charset'  => 'utf8mb4',
+                ]
+                : (require __DIR__ . '/../config/config.php')['db'];
 
             $dsn = sprintf(
                 'mysql:host=%s;port=%d;dbname=%s;charset=%s',

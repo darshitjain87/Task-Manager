@@ -7,6 +7,7 @@ A small PHP REST API to create, list, update, and delete tasks, backed by MySQL.
 - MySQL 9.7
 - Git
 - PHP extensions: `pdo_mysql`, `mbstring`
+- Docker (optional, for the single-command setup)
 
 ## Database Setup
 From the project root, run:
@@ -126,6 +127,21 @@ erDiagram
 - `audit_log.admin_id` references `users.id` (`RESTRICT`: audit history is never orphaned). `task_id` has no foreign key, so entries survive task deletion.
 - Emails are unique and case-insensitive (collation). Titles can't be blank (`CHECK`).
 - Indexes on `tasks`: `(user_id, status, id)` for a user's list filtered by status, `(user_id, id)` for a user's unfiltered list, `(status, id)` for the admin's status filter. `audit_log` is indexed by `(admin_id, created_at)` and `task_id`. Justification and `EXPLAIN` output: `docs/indexing.md` and `docs/explain-output.txt`.
+
+## Run with Docker
+Requires Docker. Create a `.env` file in the project root:
+
+    MYSQL_ROOT_PASSWORD=choose-a-password
+
+Then run:
+
+    docker compose up --build
+
+Open http://localhost:8080. The `db`, `backend` (PHP), and `frontend` (nginx serving the React build, proxying `/api`) containers start together, and `database/schema.sql` is loaded on the first start. Stop with `docker compose down`; add `-v` to also delete the database data.
+
+To make a user admin, edit the email in `database/make_admin.sql` and run:
+
+    Get-Content database\make_admin.sql -Raw | docker compose exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD"'
 
 ## Status
 All four endpoints are working with the extended task fields.

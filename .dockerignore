@@ -1,0 +1,7 @@
+.git
+.env
+config/config.php
+frontend
+database
+docs
+*.log
